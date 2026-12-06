@@ -13,8 +13,6 @@ public class TeacupInventory : MonoBehaviour
     public AudioSource audioSource;
     public AudioClip drinkSFX;
 
-    public LilystoolCandleController sourceCandleController;
-
     private void Start()
     {
         if (happyIcon != null)
@@ -24,11 +22,6 @@ public class TeacupInventory : MonoBehaviour
     public bool HasTeacup()
     {
         return currentTeacup != null;
-    }
-
-    public void SetSourceCandleController(LilystoolCandleController sourceCandle)
-    {
-        sourceCandleController = sourceCandle;
     }
 
     public void ReceiveTeacup(GameObject teacup)
@@ -78,12 +71,6 @@ public class TeacupInventory : MonoBehaviour
 
         Destroy(currentTeacup);
         currentTeacup = null;
-
-        if (sourceCandleController != null)
-        {
-            sourceCandleController.NotifyTeaFinished();
-            sourceCandleController = null;
-        }
     }
 
     public void TryGiveTeacupToNPC()
@@ -92,20 +79,16 @@ public class TeacupInventory : MonoBehaviour
             return;
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 1.5f);
+
         foreach (Collider2D hit in hits)
         {
             TeacupReceiver receiver = hit.GetComponent<TeacupReceiver>();
+
             if (receiver == null)
                 continue;
 
             receiver.ReceiveTeacup(currentTeacup);
             currentTeacup = null;
-
-            if (sourceCandleController != null)
-            {
-                sourceCandleController.NotifyTeaFinished();
-                sourceCandleController = null;
-            }
 
             return;
         }

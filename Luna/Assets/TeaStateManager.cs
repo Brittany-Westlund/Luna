@@ -3,17 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using PixelCrushers.DialogueSystem;
 
+[DefaultExecutionOrder(-200)]
 public class TeaStateManager : MonoBehaviour
 {
     [Header("Spawn Settings")]
-    public GameObject teapotPrefab;
-    public KeyCode teaKey = KeyCode.T;
+    [HideInInspector] public GameObject teapotPrefab;
+    [HideInInspector] public KeyCode teaKey = KeyCode.E;
     public float lilyStoolSearchRadius = 1.5f;
-
-    [Header("Teapot Control")]
-    [SerializeField] private bool allowTeaKeyToSpawnTeapot = false;
-    [SerializeField] private string teapotTag = "Teapot";
-    [SerializeField] private float existingTeapotSearchRadius = 2f;
 
     [Header("Held Cup Input Buffer")]
     [Tooltip("Prevents the same keypress that brewed the tea from immediately consuming it.")]
@@ -32,313 +28,95 @@ public class TeaStateManager : MonoBehaviour
     public float highlightTime = 1f;
 
     private TeacupInventory _teacupInventory;
-    private GameObject _currentTeapot;
-    private TeapotLightReceiver _currentReceiver;
-
-    private bool justDrankTea = false;
-    private float lastDrinkTime = -1f;
+    private TeacupReceiver _lastNpcHighlighted;
     private float lastCupReceivedTime = -999f;
+    private static TeaStateManager instance;
+    private static int lastReservedFrame = -1;
 
-    private TeacupReceiver _lastNpcHighlighted = null;
-    private LilyStool _currentLilystool;
-    private LilystoolCandleController _currentLilystoolCandle;
+    public static bool PlayerHasTeacup => instance != null &&
+        instance.isActiveAndEnabled && instance._teacupInventory != null &&
+        instance._teacupInventory.HasTeacup();
 
-    private void Start()
+    // Other E handlers must check this before acting. The frame marker also
+    // protects the frame on which a cup is given away or consumed.
+    public static bool BlocksInteractionInput =>
+        lastReservedFrame == Time.frameCount ||
+        (instance != null && instance.isActiveAndEnabled &&
+         (PlayerHasTeacup || instance.FindOccupiedLilystool() != null));
+
+    private void Awake()
     {
+        teaKey = KeyCode.E;
         _teacupInventory = GetComponent<TeacupInventory>();
+    }
+
+    private void OnEnable() { instance = this; }
+    private void OnDisable()
+    {
+        RemoveDrinkTargetHighlight();
+        if (instance == this) instance = null;
     }
 
     private void Update()
     {
-        if (Input.GetKeyDown(teaKey))
+        if (Input.GetKeyDown(KeyCode.E) && BlocksInteractionInput)
+        {
+            lastReservedFrame = Time.frameCount;
             HandleTeaLogic();
+        }
 
         if (_teacupInventory != null && _teacupInventory.HasTeacup())
             UpdateDrinkTargetHighlight();
         else
             RemoveDrinkTargetHighlight();
+    }
 
-        // Clean up stale references if a teapot was destroyed elsewhere.
-        if (_currentTeapot == null)
+    private LilyStool FindOccupiedLilystool()
+    {
+        LilyStool closest = null;
+        float nearest = float.MaxValue;
+        foreach (LilyStool stool in FindObjectsOfType<LilyStool>())
         {
-            _currentTeapot = null;
-            _currentReceiver = null;
+            if (stool == null || !stool.PlayerOnLilypad) continue;
+            float distance = ((Vector2)(stool.transform.position - transform.position)).sqrMagnitude;
+            if (distance < nearest)
+            {
+                nearest = distance;
+                closest = stool;
+            }
         }
+        return closest;
     }
 
     private void HandleTeaLogic()
     {
-        Debug.Log("🍵 HandleTeaLogic: Attempting tea action.");
+        if (_teacupInventory == null) return;
 
-        if (_teacupInventory == null)
-        {
-            Debug.LogError("[TeaStateManager] No TeacupInventory found on player.");
-            return;
-        }
-
-        TeaHydrationInputBlocker hydrationGate = FindObjectOfType<TeaHydrationInputBlocker>();
-        bool hydrationTooLow = hydrationGate != null && hydrationGate.IsHydrationTooLow();
-
-        // 1) If Luna already has a teacup, use it.
         if (_teacupInventory.HasTeacup())
         {
-            if (Time.time - lastCupReceivedTime < postReceiveUseBlockTime)
-            {
-                Debug.Log("[TeaStateManager] Ignoring immediate follow-up tea input after receiving cup.");
-                return;
-            }
-
+            if (Time.time - lastCupReceivedTime < postReceiveUseBlockTime) return;
             if (IsNearNPC())
-            {
                 _teacupInventory.TryGiveTeacupToNPC();
-                RemoveDrinkTargetHighlight();
-            }
             else
             {
                 _teacupInventory.DrinkTeacup();
-                RemoveDrinkTargetHighlight();
-
                 DialogueLua.SetVariable("LunaConsumeTeaDone", true);
-                Debug.Log("[TeaStateManager] LunaConsumeTeaDone set to TRUE");
             }
-
-            justDrankTea = true;
-            lastDrinkTime = Time.time;
+            RemoveDrinkTargetHighlight();
             return;
         }
 
-        // 2) Hydration gate for spawning/brewing new tea
-        if (hydrationTooLow)
-        {
-            if (!justDrankTea || Time.time - lastDrinkTime > 1.0f)
-            {
-                Debug.Log("🛑 Too dehydrated — cannot brew or spawn new teapot.");
-                if (hydrationGate != null)
-                    StartCoroutine(hydrationGate.PulseNearestLilystoolHint());
-            }
-            return;
-        }
+        LilyStool stool = FindOccupiedLilystool();
+        if (stool == null || stool.CurrentTeapot == null) return;
+        TeapotReceiver receiver = stool.CurrentTeapot.GetComponentInChildren<TeapotReceiver>(true);
+        if (receiver == null || !receiver.CanBrew) return;
 
-        // 3) If we are not currently tracking a teapot, try to find an existing nearby one first.
-        if (_currentTeapot == null)
-        {
-            TryFindNearbyExistingTeapot();
-        }
+        GameObject cup = receiver.BrewTea();
+        if (cup == null) return;
 
-        // 4) Still no teapot tracked/found.
-        if (_currentTeapot == null)
-        {
-            if (!allowTeaKeyToSpawnTeapot)
-            {
-                Debug.Log("[TeaStateManager] No teapot present. Tea key is set to brew-only.");
-                return;
-            }
-
-            justDrankTea = false;
-
-            LilyStool[] stools = FindObjectsOfType<LilyStool>();
-            LilyStool nearest = null;
-            float minDist = float.MaxValue;
-
-            foreach (LilyStool stool in stools)
-            {
-                if (stool == null)
-                    continue;
-
-                if (!stool.PlayerOnLilypad)
-                    continue;
-
-                float dist = Vector2.Distance(transform.position, stool.transform.position);
-                if (dist < lilyStoolSearchRadius && dist < minDist)
-                {
-                    nearest = stool;
-                    minDist = dist;
-                }
-            }
-
-            if (nearest == null)
-            {
-                Debug.Log("❌ No usable LilyStool nearby! Stand on the lilypad to place your teapot.");
-                ShowLilystoolHint();
-                return;
-            }
-
-            if (nearest.teapotSpawnPoint == null)
-            {
-                Debug.LogError($"❌ LilyStool '{nearest.name}' has no teapotSpawnPoint assigned.");
-                return;
-            }
-
-            _currentLilystool = nearest;
-            _currentLilystoolCandle = nearest.GetComponent<LilystoolCandleController>();
-
-            _currentTeapot = Instantiate(
-                teapotPrefab,
-                nearest.teapotSpawnPoint.position,
-                Quaternion.identity
-            );
-
-            if (_currentLilystoolCandle != null)
-                _currentLilystoolCandle.NotifyTeapotSpawned();
-
-            if (spawnAudioSource != null)
-            {
-                Debug.Log("PlaySpawnSFX called on manager!");
-                spawnAudioSource.Play();
-            }
-
-            _currentReceiver = _currentTeapot.GetComponent<TeapotLightReceiver>();
-            if (_currentReceiver == null)
-                _currentReceiver = _currentTeapot.GetComponentInChildren<TeapotLightReceiver>(true);
-
-            if (_currentReceiver == null)
-                Debug.LogError("❌ Spawned teapot has no TeapotLightReceiver!");
-
-            return;
-        }
-
-        // 5) Teapot exists but receiver is missing
-        if (_currentReceiver == null)
-        {
-            Debug.LogError("[TeaStateManager] Current teapot exists but current receiver is null.");
-            return;
-        }
-
-        // 6) Teapot exists but isn't brew-ready -> store or warn
-        if (!_currentReceiver.HasLight)
-        {
-            if (_currentReceiver.GetIngredientCount() > 0)
-            {
-                Debug.Log("❗ You added flowers but haven't lit it yet—hit Q to light or remove them first.");
-                return;
-            }
-
-            Debug.Log("🫖 Teapot was stored (empty).");
-
-            float destroyDelay = 0f;
-            if (storeAudioSource != null && storeAudioSource.clip != null)
-            {
-                Debug.Log("PlayStoreSFX called on manager!");
-                storeAudioSource.Play();
-                destroyDelay = storeAudioSource.clip.length;
-            }
-
-            if (_currentTeapot != null)
-                Destroy(_currentTeapot, destroyDelay);
-
-            if (_currentLilystool != null)
-                _currentLilystool.NotifyTeapotDestroyed();
-
-            _currentTeapot = null;
-            _currentReceiver = null;
-            _currentLilystool = null;
-            _currentLilystoolCandle = null;
-            return;
-        }
-
-        // 7) Brew
-        Debug.Log("🍵 Brewing tea (light detected)...");
-        GameObject cup = _currentReceiver.BrewTea();
-
-        if (cup != null)
-        {
-            Debug.Log("🍵 BrewTea() succeeded, receiving cup");
-            _teacupInventory.ReceiveTeacup(cup);
-            _teacupInventory.SetSourceCandleController(_currentLilystoolCandle);
-            lastCupReceivedTime = Time.time;
-
-            if (_currentLilystoolCandle != null)
-                _currentLilystoolCandle.NotifyTeapotGoneAfterBrewing();
-
-            if (_currentTeapot != null)
-                Destroy(_currentTeapot);
-
-            if (_currentLilystool != null)
-                _currentLilystool.NotifyTeapotDestroyed();
-
-            Debug.Log("🔥 Teapot destroyed by TeaStateManager");
-
-            _currentTeapot = null;
-            _currentReceiver = null;
-            _currentLilystool = null;
-            _currentLilystoolCandle = null;
-        }
-        else
-        {
-            Debug.LogWarning("❗ BrewTea() returned null. Check TeapotReceiver logs above for exact reason (usually no water or no light).");
-        }
-    }
-
-    private void TryFindNearbyExistingTeapot()
-    {
-        GameObject[] teapots = GameObject.FindGameObjectsWithTag(teapotTag);
-
-        GameObject nearestTeapot = null;
-        float nearestDist = float.MaxValue;
-        float maxDistSq = existingTeapotSearchRadius * existingTeapotSearchRadius;
-
-        for (int i = 0; i < teapots.Length; i++)
-        {
-            GameObject teapot = teapots[i];
-            if (teapot == null)
-                continue;
-
-            float distSq = ((Vector2)(teapot.transform.position - transform.position)).sqrMagnitude;
-            if (distSq > maxDistSq)
-                continue;
-
-            TeapotLightReceiver receiver = teapot.GetComponent<TeapotLightReceiver>();
-            if (receiver == null)
-                receiver = teapot.GetComponentInChildren<TeapotLightReceiver>(true);
-
-            if (receiver == null)
-                continue;
-
-            if (distSq < nearestDist)
-            {
-                nearestDist = distSq;
-                nearestTeapot = teapot;
-            }
-        }
-
-        if (nearestTeapot == null)
-        {
-            Debug.Log("[TeaStateManager] No nearby existing teapot found.");
-            return;
-        }
-
-        _currentTeapot = nearestTeapot;
-        _currentReceiver = _currentTeapot.GetComponent<TeapotLightReceiver>();
-        if (_currentReceiver == null)
-            _currentReceiver = _currentTeapot.GetComponentInChildren<TeapotLightReceiver>(true);
-
-        _currentLilystool = FindNearestActiveLilystool();
-        _currentLilystoolCandle = _currentLilystool != null ? _currentLilystool.GetComponent<LilystoolCandleController>() : null;
-
-        Debug.Log($"[TeaStateManager] Found nearby teapot: {_currentTeapot.name}");
-    }
-
-    private LilyStool FindNearestActiveLilystool()
-    {
-        LilyStool[] stools = FindObjectsOfType<LilyStool>();
-        LilyStool nearest = null;
-        float minDist = float.MaxValue;
-
-        for (int i = 0; i < stools.Length; i++)
-        {
-            LilyStool stool = stools[i];
-            if (stool == null)
-                continue;
-
-            float dist = Vector2.Distance(transform.position, stool.transform.position);
-            if (dist < lilyStoolSearchRadius && dist < minDist)
-            {
-                nearest = stool;
-                minDist = dist;
-            }
-        }
-
-        return nearest;
+        _teacupInventory.ReceiveTeacup(cup);
+        lastCupReceivedTime = Time.time;
+        stool.NotifyTeapotDestroyed();
     }
 
     private void UpdateDrinkTargetHighlight()

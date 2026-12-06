@@ -104,90 +104,6 @@ MonoBehaviour:
   externalSpeedMultiplier: 1
   useExternalBaseScale: 0
   useExternalBaseColor: 0
---- !u!1 &1285186249664975517
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8124619223905527858}
-  - component: {fileID: 7379509108782728581}
-  m_Layer: 0
-  m_Name: TeapotIcon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8124619223905527858
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1285186249664975517}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.07, y: -0.04, z: 0}
-  m_LocalScale: {x: 0.14, y: 0.13590261, z: 0.13590261}
-  m_ConstrainProportionsScale: 1
-  m_Children: []
-  m_Father: {fileID: 5720569909638399683}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &7379509108782728581
-SpriteRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1285186249664975517}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -1053558941
-  m_SortingLayer: 7
-  m_SortingOrder: 1
-  m_Sprite: {fileID: 2053013249, guid: a875d129d0735e44ba86491aaf5add7d, type: 3}
-  m_Color: {r: 0.8301887, g: 0.8301887, b: 0.8301887, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
-  m_SpriteSortPoint: 0
 --- !u!1 &1676760665657677596
 GameObject:
   m_ObjectHideFlags: 0
@@ -204,7 +120,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &2800878838623657572
 Transform:
   m_ObjectHideFlags: 0
@@ -214,7 +130,7 @@ Transform:
   m_GameObject: {fileID: 1676760665657677596}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.8, y: 8.8, z: 0}
+  m_LocalPosition: {x: 3.73, y: 11.29, z: 0}
   m_LocalScale: {x: 2.4138603, y: 2.4138603, z: 2.4138603}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -807,8 +723,6 @@ GameObject:
   - component: {fileID: 7560731099293104062}
   - component: {fileID: 6555274700664229127}
   - component: {fileID: 7077485693041556611}
-  - component: {fileID: 1981375736711751940}
-  - component: {fileID: 3803624100072217859}
   - component: {fileID: 7401103486234476040}
   - component: {fileID: 5168182453114935996}
   m_Layer: 0
@@ -949,58 +863,6 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 6.1638117, y: 1.2838151}
   m_EdgeRadius: 0
---- !u!114 &1981375736711751940
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3971159717409339690}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 86e425cd1dddf1948a21626fb051cd64, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lilyStool: {fileID: 2375034122191307861}
-  openBookTrigger: {fileID: 3897329420918744978}
-  waterDropPromptInteractor: {fileID: 2969137403415683980}
-  playerTag: Player
-  lilypadStepSFX: {fileID: 8300000, guid: db4d1776bfeafcd49a07465144ff81f7, type: 3}
-  audioSource: {fileID: 5168182453114935996}
---- !u!114 &3803624100072217859
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3971159717409339690}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 48c7f254c45964e43898f3166ea78acf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  spriteRenderer: {fileID: 7560731099293104062}
-  validTriggerTags:
-  - PlayerFeet
-  - Player
-  assignedPulsates:
-  - {fileID: 5170775311008298792}
-  - {fileID: 2239696436871849504}
-  - {fileID: 2965143861830403994}
-  - {fileID: 6302399321260992354}
-  - {fileID: 1379407193967349345}
-  - {fileID: 6833852380903045027}
-  - {fileID: 3956863915758152908}
-  - {fileID: 7916691310489575121}
-  - {fileID: 1504930613211675959}
-  particleTag: LotusParticle
-  useTagFallback: 1
-  inactiveColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  activeColor: {r: 1, g: 1, b: 1, a: 1}
-  preserveOriginalAlpha: 1
-  activeScaleMultiplier: 2
-  activeSpeedMultiplier: 2
-  debugLogs: 0
 --- !u!114 &7401103486234476040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1114,245 +976,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!1 &3993938702247987461
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5720569909638399683}
-  - component: {fileID: 9072815009182402231}
-  - component: {fileID: 321712607283188410}
-  - component: {fileID: 6436895548692923398}
-  - component: {fileID: 1114854008673564231}
-  m_Layer: 0
-  m_Name: TeaPrompt
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &5720569909638399683
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3993938702247987461}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.098778866, y: 0.93840367, z: 0}
-  m_LocalScale: {x: 0.32474867, y: 0.365914, z: 0.365914}
-  m_ConstrainProportionsScale: 1
-  m_Children:
-  - {fileID: 8124619223905527858}
-  m_Father: {fileID: 1819944477170935523}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &9072815009182402231
-SpriteRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3993938702247987461}
-  m_Enabled: 0
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -1053558941
-  m_SortingLayer: 7
-  m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 2fb3416fb77c34807b835e4e871e3cab, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 1
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 2.56, y: 2.56}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
-  m_SpriteSortPoint: 0
---- !u!61 &321712607283188410
-BoxCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3993938702247987461}
-  m_Enabled: 1
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_UsedByComposite: 0
-  m_Offset: {x: 0.16609097, y: -1.2083178}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 2.56, y: 2.56}
-    newSize: {x: 2.56, y: 2.56}
-    adaptiveTilingThreshold: 0.5
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  serializedVersion: 2
-  m_Size: {x: 6.4248753, y: 4.0616355}
-  m_EdgeRadius: 0
---- !u!50 &6436895548692923398
-Rigidbody2D:
-  serializedVersion: 4
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3993938702247987461}
-  m_BodyType: 2
-  m_Simulated: 1
-  m_UseFullKinematicContacts: 0
-  m_UseAutoMass: 0
-  m_Mass: 1
-  m_LinearDrag: 0
-  m_AngularDrag: 0.05
-  m_GravityScale: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_Interpolate: 0
-  m_SleepingMode: 1
-  m_CollisionDetection: 0
-  m_Constraints: 0
---- !u!114 &1114854008673564231
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3993938702247987461}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41622efa7782ece49a264a36aefbc1b0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  feedbackSourceMode: 0
-  manualFeedbackObjects: []
-  visibilityControlMode: 0
-  useGracePeriodBetweenObjects: 0
-  gracePeriodDuration: 0.05
-  autoPlayOnEnable: 1
-  cycleFeedbackObjects: 1
-  fadeInAndOut: 1
-  fadeDuration: 0.5
-  holdDuration: 0.1
-  externalAlphaMultiplier: 1
-  allowPressEToTurnOff: 1
-  dismissKeys: 74000000
-  mustPlayerBeInTrigger: 1
-  playerTag: Player
-  triggerBeforeTurnOff: 0
-  beforeTurnOffActions: []
-  activateSFX:
-    playSFX: 0
-    clip: {fileID: 0}
-    volume: 1
-    spatialize: 1
-  dismissSFX:
-    playSFX: 0
-    clip: {fileID: 0}
-    volume: 1
-    spatialize: 1
-  cycleStepSFX:
-    playSFX: 0
-    clip: {fileID: 0}
-    volume: 1
-    spatialize: 1
-  OnFeedbackActivated:
-    m_PersistentCalls:
-      m_Calls: []
-  OnPlayerEntered:
-    m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 1114854008673564231}
-        m_TargetAssemblyTypeName: UnityEngine.Behaviour, UnityEngine
-        m_MethodName: set_enabled
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-  OnPlayerExited:
-    m_PersistentCalls:
-      m_Calls: []
-  OnFeedbackDismissed:
-    m_PersistentCalls:
-      m_Calls: []
-  useProximityFadeGate: 0
-  startHiddenUntilPlayerFeet: 1
-  requireSpecificColliderName: 1
-  requiredColliderName: PlayerFeet
-  fadeOutOnPlayerExit: 1
-  proximityGateFadeDuration: 0.2
-  proximityGateHiddenAlpha: 0
-  proximityGateVisibleAlpha: 1
-  startCyclingOnPlayerEnter: 1
-  stopCyclingOnPlayerExit: 0
-  debugLogging: 0
 --- !u!1 &4548271549194700073
 GameObject:
   m_ObjectHideFlags: 0
@@ -1392,7 +1015,6 @@ Transform:
   - {fileID: 1209399903851830669}
   - {fileID: 1085293918427149712}
   - {fileID: 28169436069090625}
-  - {fileID: 5720569909638399683}
   - {fileID: 3471637281541007359}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -3049,7 +2671,6 @@ GameObject:
   - component: {fileID: 6347368204857509834}
   - component: {fileID: 6398330066818483394}
   - component: {fileID: 3393926236534668688}
-  - component: {fileID: 2969137403415683980}
   m_Layer: 0
   m_Name: WaterDrop
   m_TagString: Untagged
@@ -3170,30 +2791,6 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 2.5585916, y: 1.864757}
   m_EdgeRadius: 0
---- !u!114 &2969137403415683980
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8980237353592681741}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 530ba8ad1ae1d3146804e77cebfd96e8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  customInteractionFeedback: {fileID: 3252050772809457274}
-  mainWaterSpriteRenderer: {fileID: 6398330066818483394}
-  teapotTag: Teapot
-  teapotSearchRadius: 2
-  autoInteractDelay: 0.65
-  cooldownDuration: 5
-  fadeOutDuration: 0.2
-  scaleOutDuration: 1.5
-  fadeInDuration: 0.2
-  scaleInDuration: 2
-  hidePromptOnExit: 1
-  debugLogging: 1
 --- !u!1001 &2081476642938026974
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3404,7 +3001,7 @@ MonoBehaviour:
   useConversationTitlePicker: 1
   useBarkTitlePicker: 1
   useQuestNamePicker: 1
-  selectedDatabase: {fileID: 0}
+  selectedDatabase: {fileID: 11400000, guid: c1cc03cd82f6cdb40afbc0575be25564, type: 2}
 --- !u!82 &5184667236429172663
 AudioSource:
   m_ObjectHideFlags: 0

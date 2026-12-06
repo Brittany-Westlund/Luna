@@ -32,13 +32,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/01Scenes--------------/keep/Level2.0_MoonpetalVillage.unity
     guid: 1dab5f4a25f167d408dbdb2eabf2e536
-  - enabled: 1
+  - enabled: 0
     path: Assets/01Scenes--------------/keep/Level0_Transition2.unity
     guid: 96d90f61f2f52cb49bc8c0b9b6561f2f
-  - enabled: 1
+  - enabled: 0
     path: Assets/01Scenes--------------/keep/OtherLevels/Level5.0_FairypetalVillage.unity
     guid: 9a489feb2b607fc42880bd638301f0f0
-  - enabled: 1
+  - enabled: 0
     path: Assets/01Scenes--------------/keep/Level2.5_BerrymoonWaypoint.unity
     guid: b4ab6e24841ccbe4f85020abaf0eff62
   - enabled: 1

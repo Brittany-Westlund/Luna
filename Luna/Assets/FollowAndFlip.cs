@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 
 public class FollowAndFlip : MonoBehaviour
 {
@@ -38,268 +37,323 @@ public class FollowAndFlip : MonoBehaviour
     [Header("Idle Height Offset")]
     public float idleHeightAboveLuna = 1.2f;
 
-    private bool _isFollowing = false;
+    private enum MovementState
+    {
+        Idle,
+        Summoning,
+        Following,
+        Settling
+    }
+
+    private MovementState _state = MovementState.Idle;
+    private bool _initialized;
     private bool _isFacingRight = true;
     private bool _lastGroundTravelWasRight = true;
-    private bool _isSummoning = false;
-
-    private bool _bHeld = false;
-    private bool _flutterTriggered = false;
-    private float _bHoldTimer = 0f;
-
+    private bool _bHeld;
+    private bool _flutterTriggered;
+    private float _bHoldStarted;
     private Transform _followTarget;
     private float _currentHorizontalOffset;
     private float _targetHorizontalOffset;
     private float _lastLunaX;
     private float _idleHoverBaseY;
-
-    private Coroutine _lowerToLunaLevelCoroutine;
-    private Coroutine _summonCoroutine;
-
+    private float _idleHoverTime;
+    private float _settleTargetY;
+    private float _nextPlayerSearchTime;
     private ButterflyMistFlutter _flutter;
 
-    void Start()
+    private void Start()
     {
-        if (!luna)
-            luna = GameObject.FindWithTag("Player");
+        Initialize();
+    }
 
-        if (!butterfly)
+    private void Initialize()
+    {
+        if (_initialized)
+            return;
+
+        if (butterfly == null)
             butterfly = transform;
 
-        if (luna != null)
-        {
-            _followTarget = luna.transform;
-            _lastLunaX = luna.transform.position.x;
-        }
+        if (butterflyRenderer == null)
+            butterflyRenderer = butterfly.GetComponentInChildren<SpriteRenderer>(true);
 
         _flutter = GetComponent<ButterflyMistFlutter>();
-
-        _isFollowing = startFollowing;
-
-        if (luna != null && butterfly != null)
-        {
-            _lastGroundTravelWasRight = luna.transform.position.x >= butterfly.position.x;
-            _targetHorizontalOffset = _lastGroundTravelWasRight
-                ? -Mathf.Abs(horizontalOffset)
-                : Mathf.Abs(horizontalOffset);
-
-            float butterflyToLuna = luna.transform.position.x - butterfly.position.x;
-            if (butterflyToLuna > faceTowardLunaDeadZone)
-                _isFacingRight = true;
-            else if (butterflyToLuna < -faceTowardLunaDeadZone)
-                _isFacingRight = false;
-        }
-        else
-        {
-            _isFacingRight = true;
-            _targetHorizontalOffset = -Mathf.Abs(horizontalOffset);
-        }
-
+        _state = startFollowing ? MovementState.Following : MovementState.Idle;
+        _targetHorizontalOffset = -Mathf.Abs(horizontalOffset);
         _currentHorizontalOffset = _targetHorizontalOffset;
+        _idleHoverBaseY = butterfly.position.y;
+        _initialized = true;
 
-        if (butterfly != null)
-            _idleHoverBaseY = butterfly.position.y;
-
+        RefreshFollowTarget(true);
         ApplyVisualFacing();
     }
 
-    void Update()
+    private void OnEnable()
     {
-        HandleInput();
-        UpdateGroundFacingAndOffset();
-
-        if (_isSummoning)
+        if (!_initialized)
             return;
 
-        if (_isFollowing)
-        {
-            FollowLunaGround();
-        }
-        else if (_lowerToLunaLevelCoroutine == null)
-        {
-            ApplyIdleGroundHover();
-        }
+        RefreshFollowTarget(true);
+
+        if (_followTarget != null)
+            _lastLunaX = _followTarget.position.x;
+
+        // Another butterfly ability may have moved us while disabled.
+        if (_state == MovementState.Idle)
+            CaptureCurrentIdleHeight();
     }
 
-    void HandleInput()
+    private void OnDisable()
     {
-        if (!allowToggleInput)
+        ResetInput();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            ResetInput();
+    }
+
+    private void Update()
+    {
+        Initialize();
+        RefreshFollowTarget();
+        HandleInput();
+    }
+
+    private void LateUpdate()
+    {
+        if (butterfly == null || Time.deltaTime <= 0f)
             return;
+
+        UpdateGroundFacingAndOffset();
+
+        switch (_state)
+        {
+            case MovementState.Summoning:
+                UpdateSummoning();
+                break;
+            case MovementState.Following:
+                FollowLunaGround();
+                break;
+            case MovementState.Settling:
+                UpdateSettling();
+                break;
+            default:
+                ApplyIdleGroundHover();
+                break;
+        }
+
+        FaceTowardLuna();
+    }
+
+    private void RefreshFollowTarget(bool forceSearch = false)
+    {
+        if (luna == null || !luna.activeInHierarchy)
+        {
+            _followTarget = null;
+
+            if (!forceSearch && Time.unscaledTime < _nextPlayerSearchTime)
+                return;
+
+            _nextPlayerSearchTime = Time.unscaledTime + 0.25f;
+            luna = GameObject.FindWithTag("Player");
+        }
+
+        if (luna == null)
+            return;
+
+        Transform newTarget = luna.transform;
+        if (_followTarget == newTarget)
+            return;
+
+        _followTarget = newTarget;
+        _lastLunaX = newTarget.position.x;
+
+        if (butterfly != null)
+        {
+            _lastGroundTravelWasRight = newTarget.position.x >= butterfly.position.x;
+            _targetHorizontalOffset = _lastGroundTravelWasRight
+                ? -Mathf.Abs(horizontalOffset)
+                : Mathf.Abs(horizontalOffset);
+            _currentHorizontalOffset = _targetHorizontalOffset;
+        }
+
+        FaceTowardLuna();
+    }
+
+    private void HandleInput()
+    {
+        if (!allowToggleInput || Time.timeScale <= 0f)
+        {
+            ResetInput();
+            return;
+        }
 
         if (Input.GetKeyDown(toggleFollowKey))
         {
-            // If not already following/summoning, make B reliably start follow.
-            if (!_isFollowing && !_isSummoning)
+            ResetInput();
+
+            // Preserve the original immediate summon when B is pressed while idle.
+            if (_state == MovementState.Idle || _state == MovementState.Settling)
             {
                 SetFollowing(true);
                 return;
             }
 
             _bHeld = true;
-            _bHoldTimer = 0f;
-            _flutterTriggered = false;
+            _bHoldStarted = Time.time;
         }
 
-        if (_bHeld && Input.GetKey(toggleFollowKey))
+        if (!_bHeld)
+            return;
+
+        float heldTime = Time.time - _bHoldStarted;
+        float threshold = Mathf.Max(0f, holdThreshold);
+
+        if (Input.GetKeyUp(toggleFollowKey))
         {
-            _bHoldTimer += Time.deltaTime;
+            bool wasTap = !_flutterTriggered && heldTime < threshold;
+            ResetInput();
 
-            if (!_flutterTriggered && _bHoldTimer >= holdThreshold)
-            {
-                _flutterTriggered = true;
-
-                if (_flutter != null)
-                    _flutter.StartFlutter();
-            }
-        }
-
-        if (_bHeld && Input.GetKeyUp(toggleFollowKey))
-        {
-            if (_flutterTriggered)
-            {
-                if (_flutter != null)
-                    _flutter.StopFlutter();
-            }
-            else
-            {
+            if (wasTap)
                 ToggleFollowing();
-            }
 
-            _bHeld = false;
-            _bHoldTimer = 0f;
-            _flutterTriggered = false;
+            return;
         }
+
+        // Recover if a key-up event is missed.
+        if (!Input.GetKey(toggleFollowKey))
+        {
+            ResetInput();
+            return;
+        }
+
+        if (!_flutterTriggered && heldTime >= threshold)
+        {
+            _flutterTriggered = true;
+
+            if (_flutter != null)
+                _flutter.StartFlutter();
+        }
+    }
+
+    private void ResetInput()
+    {
+        bool stopFlutter = _flutterTriggered;
+        _bHeld = false;
+        _flutterTriggered = false;
+        _bHoldStarted = 0f;
+
+        if (stopFlutter && _flutter != null)
+            _flutter.StopFlutter();
     }
 
     public void ToggleFollowing()
     {
-        SetFollowing(!_isFollowing);
+        Initialize();
+        SetFollowing(_state != MovementState.Following &&
+                     _state != MovementState.Summoning);
     }
 
     public void SetFollowing(bool shouldFollow)
     {
-        if (_isFollowing == shouldFollow && !_isSummoning)
-            return;
-
-        if (_lowerToLunaLevelCoroutine != null)
-        {
-            StopCoroutine(_lowerToLunaLevelCoroutine);
-            _lowerToLunaLevelCoroutine = null;
-        }
-
-        if (_summonCoroutine != null)
-        {
-            StopCoroutine(_summonCoroutine);
-            _summonCoroutine = null;
-        }
+        Initialize();
+        RefreshFollowTarget();
 
         if (shouldFollow)
         {
-            _isFollowing = false;
-            _isSummoning = true;
-            _summonCoroutine = StartCoroutine(SummonToLunaThenFollow());
+            if (_state == MovementState.Following || _state == MovementState.Summoning)
+                return;
+
+            _state = MovementState.Summoning;
+            return;
         }
-        else
+
+        if (_state == MovementState.Idle || _state == MovementState.Settling)
+            return;
+
+        if (_followTarget == null || butterfly == null)
         {
-            _isSummoning = false;
-            _isFollowing = false;
-            _lowerToLunaLevelCoroutine = StartCoroutine(LowerToLunaLevelMerged());
+            EnterIdle();
+            return;
         }
+
+        _settleTargetY = _followTarget.position.y + idleHeightAboveLuna;
+        _state = MovementState.Settling;
     }
 
     public bool IsFollowing()
     {
-        return _isFollowing;
+        return _state == MovementState.Following;
     }
 
     public bool IsSummoning()
     {
-        return _isSummoning;
+        return _state == MovementState.Summoning;
     }
 
     public void ForceFaceTowardLuna()
     {
-        UpdateGroundFacingAndOffset();
+        Initialize();
+        RefreshFollowTarget();
+        FaceTowardLuna();
     }
 
     public void CaptureCurrentIdleHeight()
     {
         if (butterfly != null)
+        {
             _idleHoverBaseY = butterfly.position.y;
+            _idleHoverTime = 0f;
+        }
     }
 
     public void SnapBackToFollowWithoutSummon()
     {
-        if (_lowerToLunaLevelCoroutine != null)
-        {
-            StopCoroutine(_lowerToLunaLevelCoroutine);
-            _lowerToLunaLevelCoroutine = null;
-        }
-
-        if (_summonCoroutine != null)
-        {
-            StopCoroutine(_summonCoroutine);
-            _summonCoroutine = null;
-        }
-
-        _isSummoning = false;
-        _isFollowing = true;
-
-        if (butterfly != null)
-            _idleHoverBaseY = butterfly.position.y;
+        Initialize();
+        RefreshFollowTarget();
+        _state = MovementState.Following;
+        CaptureCurrentIdleHeight();
     }
 
-    IEnumerator SummonToLunaThenFollow()
+    private void UpdateSummoning()
     {
-        if (_followTarget == null || butterfly == null)
-        {
-            _isSummoning = false;
-            _summonCoroutine = null;
-            yield break;
-        }
-
-        while (_followTarget != null && butterfly != null)
-        {
-            Vector3 target = _followTarget.position;
-            target.z = butterfly.position.z;
-
-            butterfly.position = Vector3.MoveTowards(
-                butterfly.position,
-                target,
-                summonSpeed * Time.deltaTime
-            );
-
-            float lunaRelativeX = _followTarget.position.x - butterfly.position.x;
-            if (lunaRelativeX > faceTowardLunaDeadZone)
-                _isFacingRight = true;
-            else if (lunaRelativeX < -faceTowardLunaDeadZone)
-                _isFacingRight = false;
-
-            ApplyVisualFacing();
-
-            if (Vector2.Distance(butterfly.position, _followTarget.position) <= summonStopDistance)
-                break;
-
-            yield return null;
-        }
-
-        _isSummoning = false;
-        _isFollowing = true;
-        _idleHoverBaseY = butterfly.position.y;
-        _summonCoroutine = null;
-    }
-
-    void UpdateGroundFacingAndOffset()
-    {
-        if (luna == null || butterfly == null)
+        if (_followTarget == null)
             return;
 
-        float lunaDX = luna.transform.position.x - _lastLunaX;
+        Vector3 goal = _followTarget.position;
+        goal.z = butterfly.position.z;
 
-        if (Mathf.Abs(lunaDX) > lunaMovementDeadZone)
+        float stopDistance = Mathf.Max(0f, summonStopDistance);
+        float distance = Vector2.Distance(butterfly.position, goal);
+
+        if (distance > stopDistance)
+        {
+            // Stop at the arrival boundary, rather than overshooting into Luna.
+            float step = Mathf.Min(Mathf.Max(0f, summonSpeed) * Time.deltaTime,
+                                   distance - stopDistance);
+            butterfly.position = Vector3.MoveTowards(butterfly.position, goal, step);
+        }
+
+        if (Vector2.Distance(butterfly.position, goal) <= stopDistance + 0.0001f)
+            _state = MovementState.Following;
+    }
+
+    private void UpdateGroundFacingAndOffset()
+    {
+        if (_followTarget == null)
+            return;
+
+        float lunaX = _followTarget.position.x;
+        float lunaDX = lunaX - _lastLunaX;
+        _lastLunaX = lunaX;
+
+        // Preserve the configured dead zone at 60 FPS, scaling it with frame time.
+        float deadZone = Mathf.Max(0f, lunaMovementDeadZone) * Time.deltaTime * 60f;
+        if (Mathf.Abs(lunaDX) > deadZone)
             _lastGroundTravelWasRight = lunaDX > 0f;
-
-        _lastLunaX = luna.transform.position.x;
 
         _targetHorizontalOffset = _lastGroundTravelWasRight
             ? -Mathf.Abs(horizontalOffset)
@@ -308,94 +362,80 @@ public class FollowAndFlip : MonoBehaviour
         _currentHorizontalOffset = Mathf.Lerp(
             _currentHorizontalOffset,
             _targetHorizontalOffset,
-            offsetFlipSpeed * Time.deltaTime
-        );
+            SmoothFactor(offsetFlipSpeed));
+    }
 
-        float lunaRelativeX = luna.transform.position.x - butterfly.position.x;
+    private void FollowLunaGround()
+    {
+        if (_followTarget == null)
+            return;
 
-        if (lunaRelativeX > faceTowardLunaDeadZone)
+        float hoverY = Mathf.Sin(Time.time * groundHoverFrequency) * groundHoverAmplitude;
+        Vector3 goal = _followTarget.position + new Vector3(
+            _currentHorizontalOffset,
+            followDistance + hoverY,
+            0f);
+
+        goal.z = butterfly.position.z;
+        butterfly.position = Vector3.Lerp(butterfly.position, goal, SmoothFactor(followSpeed));
+    }
+
+    private void UpdateSettling()
+    {
+        Vector3 position = butterfly.position;
+        position.y = Mathf.Lerp(position.y, _settleTargetY, SmoothFactor(followSpeed));
+
+        if (Mathf.Abs(position.y - _settleTargetY) <= 0.01f || followSpeed <= 0f)
+        {
+            position.y = _settleTargetY;
+            butterfly.position = position;
+            EnterIdle();
+            return;
+        }
+
+        butterfly.position = position;
+    }
+
+    private void EnterIdle()
+    {
+        _state = MovementState.Idle;
+        CaptureCurrentIdleHeight();
+    }
+
+    private void ApplyIdleGroundHover()
+    {
+        float hoverY = Mathf.Sin(_idleHoverTime * groundHoverFrequency) *
+                       groundHoverAmplitude * idleHoverAmplitudeMultiplier;
+        Vector3 position = butterfly.position;
+        position.y = _idleHoverBaseY + hoverY;
+        butterfly.position = position;
+        _idleHoverTime += Time.deltaTime;
+    }
+
+    private float SmoothFactor(float speed)
+    {
+        return 1f - Mathf.Exp(-Mathf.Max(0f, speed) * Time.deltaTime);
+    }
+
+    private void FaceTowardLuna()
+    {
+        if (_followTarget == null || butterfly == null)
+            return;
+
+        float difference = _followTarget.position.x - butterfly.position.x;
+        float deadZone = Mathf.Max(0f, faceTowardLunaDeadZone);
+
+        if (difference > deadZone)
             _isFacingRight = true;
-        else if (lunaRelativeX < -faceTowardLunaDeadZone)
+        else if (difference < -deadZone)
             _isFacingRight = false;
 
         ApplyVisualFacing();
     }
 
-    void FollowLunaGround()
-    {
-        if (_followTarget == null || butterfly == null)
-            return;
-
-        float hoverY = GetGroundHoverOffsetY(groundHoverAmplitude);
-
-        Vector3 goal = _followTarget.position + new Vector3(
-            _currentHorizontalOffset,
-            followDistance + hoverY,
-            0f
-        );
-
-        butterfly.position = Vector3.Lerp(
-            butterfly.position,
-            goal,
-            followSpeed * Time.deltaTime
-        );
-    }
-
-    void ApplyIdleGroundHover()
-    {
-        if (butterfly == null)
-            return;
-
-        float hoverY = GetGroundHoverOffsetY(groundHoverAmplitude * idleHoverAmplitudeMultiplier);
-
-        Vector3 pos = butterfly.position;
-        pos.y = _idleHoverBaseY + hoverY;
-        butterfly.position = pos;
-    }
-
-    float GetGroundHoverOffsetY(float amplitude)
-    {
-        return Mathf.Sin(Time.time * groundHoverFrequency) * amplitude;
-    }
-
-    IEnumerator LowerToLunaLevelMerged()
-    {
-        if (_followTarget == null || butterfly == null)
-        {
-            _lowerToLunaLevelCoroutine = null;
-            yield break;
-        }
-
-        Vector3 goal = new Vector3(
-            butterfly.position.x,
-            _followTarget.position.y + idleHeightAboveLuna,
-            butterfly.position.z
-        );
-
-        while (Mathf.Abs(butterfly.position.y - goal.y) > 0.01f)
-        {
-            butterfly.position = Vector3.Lerp(
-                butterfly.position,
-                goal,
-                followSpeed * Time.deltaTime
-            );
-            yield return null;
-        }
-
-        butterfly.position = goal;
-        _idleHoverBaseY = butterfly.position.y;
-        _lowerToLunaLevelCoroutine = null;
-    }
-
-    void ApplyVisualFacing()
+    private void ApplyVisualFacing()
     {
         if (butterflyRenderer != null)
             butterflyRenderer.flipX = _isFacingRight;
-    }
-
-    void OnTriggerEnter2D(Collider2D col)
-    {
-        if (_followTarget != null && col.transform == _followTarget)
-            UpdateGroundFacingAndOffset();
     }
 }

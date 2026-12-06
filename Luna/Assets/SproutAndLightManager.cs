@@ -38,8 +38,10 @@ public class SproutAndLightManager : MonoBehaviour
     [Header("Player Prompt Detection")]
     [Tooltip("Optional dedicated player prompt trigger. If left empty, the script will try to find a child named PlayerHead under the Player.")]
     public Transform playerHeadOverride;
+
     [Tooltip("Child name searched under the Player object when playerHeadOverride is not assigned.")]
     public string playerHeadName = "PlayerHead";
+
     [Tooltip("Fallback distance check from the PlayerHead/root to this flower if touching is not detected.")]
     public float playerPromptDistance = 0.5f;
 
@@ -52,6 +54,7 @@ public class SproutAndLightManager : MonoBehaviour
     private Vector3 _initialWorldPos;
     private int _currentStage;
     private bool _isFullyGrown;
+
     public bool IsFullyGrown => _isFullyGrown;
 
     private bool hasBeenLit = false;
@@ -159,7 +162,11 @@ public class SproutAndLightManager : MonoBehaviour
                 return true;
         }
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, GARDEN_CHECK_RADIUS);
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            transform.position,
+            GARDEN_CHECK_RADIUS
+        );
+
         foreach (Collider2D c in hits)
         {
             if (c.CompareTag("Garden"))
@@ -171,7 +178,9 @@ public class SproutAndLightManager : MonoBehaviour
 
     private void TryShowHint(bool force = false)
     {
-        if (!isPlayerNearby || isHeld || !IsInOrNearGarden())
+        if (!isPlayerNearby ||
+            isHeld ||
+            !IsInOrNearGarden())
         {
             HideSporeHint();
             HideLightHint();
@@ -188,23 +197,52 @@ public class SproutAndLightManager : MonoBehaviour
 
     public void ResetOnGrowth()
     {
+        ResetOnGrowth(0);
+    }
+
+    public void ResetOnGrowth(int sporeReduction)
+    {
         if (!IsInOrNearGarden())
         {
             if (debugLogs)
-                Debug.Log($"[SproutAndLightManager] {name} cannot grow outside of a garden.");
+            {
+                Debug.Log(
+                    $"[SproutAndLightManager] {name} cannot grow outside of a garden."
+                );
+            }
+
             return;
         }
 
         if (_isFullyGrown)
         {
             if (debugLogs)
-                Debug.Log($"[SproutAndLightManager] {name} is already fully grown.");
+            {
+                Debug.Log(
+                    $"[SproutAndLightManager] {name} is already fully grown."
+                );
+            }
+
             return;
         }
 
         isPlanted = true;
 
-        _currentStage = Mathf.Min(_currentStage + 1, maxGrowthStages);
+        int requiredStages = Mathf.Max(
+            1,
+            maxGrowthStages - Mathf.Max(0, sporeReduction)
+        );
+
+        _currentStage = Mathf.Min(
+            _currentStage + 1,
+            maxGrowthStages
+        );
+
+        if (_currentStage >= requiredStages)
+        {
+            _currentStage = maxGrowthStages;
+        }
+
         ApplyGrowthVisuals();
 
         if (_currentStage >= maxGrowthStages)
@@ -225,7 +263,13 @@ public class SproutAndLightManager : MonoBehaviour
 
         if (debugLogs)
         {
-            Debug.Log($"[SproutAndLightManager] {name} grew to stage {_currentStage}/{maxGrowthStages}. FullyGrown={_isFullyGrown}");
+            Debug.Log(
+                $"[SproutAndLightManager] {name} grew to stage " +
+                $"{_currentStage}/{maxGrowthStages}. " +
+                $"Spore reduction={sporeReduction}. " +
+                $"Required spores={requiredStages}. " +
+                $"FullyGrown={_isFullyGrown}"
+            );
         }
     }
 
@@ -234,11 +278,18 @@ public class SproutAndLightManager : MonoBehaviour
         if (growthTarget == null)
             return;
 
-        float scaleMultiplier = 1f + (growthScalePerStage * _currentStage);
-        float riseAmount = growthRisePerStage * _currentStage;
+        float scaleMultiplier =
+            1f + (growthScalePerStage * _currentStage);
 
-        growthTarget.localScale = _growthBaseLocalScale * scaleMultiplier;
-        growthTarget.localPosition = _growthBaseLocalPosition + new Vector3(0f, riseAmount, 0f);
+        float riseAmount =
+            growthRisePerStage * _currentStage;
+
+        growthTarget.localScale =
+            _growthBaseLocalScale * scaleMultiplier;
+
+        growthTarget.localPosition =
+            _growthBaseLocalPosition +
+            new Vector3(0f, riseAmount, 0f);
     }
 
     private IEnumerator ShowSporeHintNextFrame()
@@ -253,7 +304,11 @@ public class SproutAndLightManager : MonoBehaviour
             ShowSporeHint(true);
 
             if (debugLogs)
-                Debug.Log($"🌱 Forced spore hint shown for {name} right after planting.");
+            {
+                Debug.Log(
+                    $"🌱 Forced spore hint shown for {name} right after planting."
+                );
+            }
         }
     }
 
@@ -267,7 +322,11 @@ public class SproutAndLightManager : MonoBehaviour
             ShowSporeHint(true);
 
             if (debugLogs)
-                Debug.Log($"🌱 Force showing spore hint for {name} because PlayerHead is close.");
+            {
+                Debug.Log(
+                    $"🌱 Force showing spore hint for {name} because PlayerHead is close."
+                );
+            }
         }
     }
 
@@ -275,26 +334,39 @@ public class SproutAndLightManager : MonoBehaviour
     {
         CachePlayerPromptReferences();
 
-        Transform promptTarget = _cachedPlayerHead != null ? _cachedPlayerHead : _cachedPlayerRoot;
+        Transform promptTarget =
+            _cachedPlayerHead != null
+                ? _cachedPlayerHead
+                : _cachedPlayerRoot;
+
         if (promptTarget == null)
             return false;
 
         if (_cachedFlowerCollider == null)
             _cachedFlowerCollider = GetComponent<Collider2D>();
 
-        if (_cachedFlowerCollider != null && _cachedPlayerHeadCollider != null)
+        if (_cachedFlowerCollider != null &&
+            _cachedPlayerHeadCollider != null)
         {
-            if (_cachedFlowerCollider.IsTouching(_cachedPlayerHeadCollider))
+            if (_cachedFlowerCollider.IsTouching(
+                _cachedPlayerHeadCollider))
+            {
                 return true;
+            }
         }
 
-        float distance = Vector2.Distance(transform.position, promptTarget.position);
+        float distance = Vector2.Distance(
+            transform.position,
+            promptTarget.position
+        );
+
         return distance < playerPromptDistance;
     }
 
     private void ShowSporeHint(bool force = false)
     {
-        if (_currentStage >= maxGrowthStages || !IsInOrNearGarden())
+        if (_currentStage >= maxGrowthStages ||
+            !IsInOrNearGarden())
         {
             HideSporeHint();
             return;
@@ -303,16 +375,24 @@ public class SproutAndLightManager : MonoBehaviour
         if (_sporeHintGO == null)
             CacheSporeHintReference();
 
-        if (_sporeHintGO == null && sporeHintPrefab != null)
+        if (_sporeHintGO == null &&
+            sporeHintPrefab != null)
         {
-            _sporeHintGO = Instantiate(sporeHintPrefab, transform);
-            _sporeHintBaseLocalScale = _sporeHintGO.transform.localScale;
+            _sporeHintGO = Instantiate(
+                sporeHintPrefab,
+                transform
+            );
+
+            _sporeHintBaseLocalScale =
+                _sporeHintGO.transform.localScale;
         }
 
         if (_sporeHintGO != null)
         {
             _sporeHintGO.SetActive(true);
-            _sporeHintGO.transform.localPosition = sporeHintOffset;
+
+            _sporeHintGO.transform.localPosition =
+                sporeHintOffset;
 
             if (debugLogs && force)
                 Debug.Log($"🌱 Spore hint active for {name}");
@@ -327,17 +407,27 @@ public class SproutAndLightManager : MonoBehaviour
 
     private void ShowLightHint(bool force = false)
     {
-        if (!_isFullyGrown || !IsInOrNearGarden() || hasBeenLit)
+        if (!_isFullyGrown ||
+            !IsInOrNearGarden() ||
+            hasBeenLit)
             return;
 
         if (_lightHintGO == null)
             CacheLightHintReference();
 
-        if (_lightHintGO == null && lightHintPrefab != null)
+        if (_lightHintGO == null &&
+            lightHintPrefab != null)
         {
-            _lightHintGO = Instantiate(lightHintPrefab, transform);
-            _lightHintBaseLocalScale = _lightHintGO.transform.localScale;
-            _lightHintGO.transform.localPosition = lightHintOffset;
+            _lightHintGO = Instantiate(
+                lightHintPrefab,
+                transform
+            );
+
+            _lightHintBaseLocalScale =
+                _lightHintGO.transform.localScale;
+
+            _lightHintGO.transform.localPosition =
+                lightHintOffset;
         }
 
         if (_lightHintGO != null)
@@ -357,7 +447,9 @@ public class SproutAndLightManager : MonoBehaviour
 
     public void GiveLight()
     {
-        if (!_isFullyGrown || !isPlayerNearby || !IsInOrNearGarden())
+        if (!_isFullyGrown ||
+            !isPlayerNearby ||
+            !IsInOrNearGarden())
             return;
 
         ApplyLitState("GiveLight");
@@ -365,7 +457,8 @@ public class SproutAndLightManager : MonoBehaviour
 
     public void ForceGiveLightFromFairyfly()
     {
-        if (!_isFullyGrown || !IsInOrNearGarden())
+        if (!_isFullyGrown ||
+            !IsInOrNearGarden())
             return;
 
         ApplyLitState("ForceGiveLightFromFairyfly");
@@ -383,52 +476,99 @@ public class SproutAndLightManager : MonoBehaviour
         HideLightHint();
         HideSporeHint();
 
-        if (ScoreManager.Instance != null && !hasBeenLitAlreadyCounted)
+        if (ScoreManager.Instance != null &&
+            !hasBeenLitAlreadyCounted)
         {
             ScoreManager.Instance.AddPoint();
             hasBeenLitAlreadyCounted = true;
         }
 
         if (debugLogs)
-            Debug.Log($"[SproutAndLightManager] {name} lit via {source}");
+        {
+            Debug.Log(
+                $"[SproutAndLightManager] {name} lit via {source}"
+            );
+        }
     }
 
     private void LateUpdate()
     {
-        Vector3 anchorPos = hintAnchor != null ? hintAnchor.position : transform.position;
-        Vector3 growthHintRise = new Vector3(0f, hintRisePerStage * _currentStage, 0f);
+        Vector3 anchorPos = hintAnchor != null
+            ? hintAnchor.position
+            : transform.position;
 
-        if (_sporeHintGO != null && _sporeHintGO.activeSelf)
+        Vector3 growthHintRise = new Vector3(
+            0f,
+            hintRisePerStage * _currentStage,
+            0f
+        );
+
+        if (_sporeHintGO != null &&
+            _sporeHintGO.activeSelf)
         {
-            _sporeHintGO.transform.position = anchorPos + growthHintRise + sporeHintOffset;
-            _sporeHintGO.transform.rotation = Quaternion.identity;
-            _sporeHintGO.transform.localScale = GetSafeCounterScale(_sporeHintBaseLocalScale, sporeHintScale);
+            _sporeHintGO.transform.position =
+                anchorPos + growthHintRise + sporeHintOffset;
+
+            _sporeHintGO.transform.rotation =
+                Quaternion.identity;
+
+            _sporeHintGO.transform.localScale =
+                GetSafeCounterScale(
+                    _sporeHintBaseLocalScale,
+                    sporeHintScale
+                );
         }
 
-        if (_lightHintGO != null && _lightHintGO.activeSelf)
+        if (_lightHintGO != null &&
+            _lightHintGO.activeSelf)
         {
-            _lightHintGO.transform.position = anchorPos + growthHintRise + lightHintOffset;
-            _lightHintGO.transform.rotation = Quaternion.identity;
-            _lightHintGO.transform.localScale = GetSafeCounterScale(_lightHintBaseLocalScale, lightHintScale);
+            _lightHintGO.transform.position =
+                anchorPos + growthHintRise + lightHintOffset;
+
+            _lightHintGO.transform.rotation =
+                Quaternion.identity;
+
+            _lightHintGO.transform.localScale =
+                GetSafeCounterScale(
+                    _lightHintBaseLocalScale,
+                    lightHintScale
+                );
         }
     }
 
-    private Vector3 GetSafeCounterScale(Vector3 baseLocalScale, float multiplier)
+    private Vector3 GetSafeCounterScale(
+        Vector3 baseLocalScale,
+        float multiplier)
     {
         Vector3 lossy = transform.lossyScale;
 
-        float x = SafeScaledInverse(lossy.x, baseLocalScale.x * multiplier);
-        float y = SafeScaledInverse(lossy.y, baseLocalScale.y * multiplier);
+        float x = SafeScaledInverse(
+            lossy.x,
+            baseLocalScale.x * multiplier
+        );
+
+        float y = SafeScaledInverse(
+            lossy.y,
+            baseLocalScale.y * multiplier
+        );
 
         float desiredZ = baseLocalScale.z;
+
         if (Mathf.Abs(desiredZ) < MIN_SCALE_EPSILON)
             desiredZ = 1f;
 
         float z;
-        if (Mathf.Abs(lossy.z) < MIN_SCALE_EPSILON || float.IsNaN(lossy.z) || float.IsInfinity(lossy.z))
+
+        if (Mathf.Abs(lossy.z) < MIN_SCALE_EPSILON ||
+            float.IsNaN(lossy.z) ||
+            float.IsInfinity(lossy.z))
+        {
             z = desiredZ;
+        }
         else
+        {
             z = desiredZ / lossy.z;
+        }
 
         if (float.IsNaN(x) || float.IsInfinity(x))
             x = baseLocalScale.x * multiplier;
@@ -442,10 +582,16 @@ public class SproutAndLightManager : MonoBehaviour
         return new Vector3(x, y, z);
     }
 
-    private float SafeScaledInverse(float value, float desiredScale)
+    private float SafeScaledInverse(
+        float value,
+        float desiredScale)
     {
-        if (Mathf.Abs(value) < MIN_SCALE_EPSILON || float.IsNaN(value) || float.IsInfinity(value))
+        if (Mathf.Abs(value) < MIN_SCALE_EPSILON ||
+            float.IsNaN(value) ||
+            float.IsInfinity(value))
+        {
             return desiredScale;
+        }
 
         return desiredScale / value;
     }
@@ -464,13 +610,22 @@ public class SproutAndLightManager : MonoBehaviour
     public void BrewFlower()
     {
         if (debugLogs)
-            Debug.Log($"[BrewFlower] {name} — hasBeenLit={hasBeenLit}");
+        {
+            Debug.Log(
+                $"[BrewFlower] {name} — hasBeenLit={hasBeenLit}"
+            );
+        }
 
         if (hasBeenLit)
         {
-            if (ScoreManager.Instance != null && hasBeenLitAlreadyCounted)
+            if (ScoreManager.Instance != null &&
+                hasBeenLitAlreadyCounted)
             {
-                ScoreManager.Instance.points = Mathf.Max(0, ScoreManager.Instance.points - 1);
+                ScoreManager.Instance.points = Mathf.Max(
+                    0,
+                    ScoreManager.Instance.points - 1
+                );
+
                 ScoreManager.Instance.UpdatePointsText();
                 hasBeenLitAlreadyCounted = false;
             }
@@ -487,7 +642,11 @@ public class SproutAndLightManager : MonoBehaviour
         if (_sporeHintGO != null)
             return;
 
-        Transform child = FindChildRecursive(transform, sporeChildName);
+        Transform child = FindChildRecursive(
+            transform,
+            sporeChildName
+        );
+
         if (child != null)
         {
             _sporeHintGO = child.gameObject;
@@ -495,7 +654,11 @@ public class SproutAndLightManager : MonoBehaviour
             _sporeHintGO.SetActive(false);
 
             if (debugLogs)
-                Debug.Log($"[SproutAndLightManager] Found spore hint child '{sporeChildName}' on {name}");
+            {
+                Debug.Log(
+                    $"[SproutAndLightManager] Found spore hint child '{sporeChildName}' on {name}"
+                );
+            }
         }
     }
 
@@ -504,7 +667,11 @@ public class SproutAndLightManager : MonoBehaviour
         if (_lightHintGO != null)
             return;
 
-        Transform child = FindChildRecursive(transform, "LightPrompt");
+        Transform child = FindChildRecursive(
+            transform,
+            "LightPrompt"
+        );
+
         if (child != null)
         {
             _lightHintGO = child.gameObject;
@@ -512,7 +679,11 @@ public class SproutAndLightManager : MonoBehaviour
             _lightHintGO.SetActive(false);
 
             if (debugLogs)
-                Debug.Log($"[SproutAndLightManager] Found light hint child 'LightPrompt' on {name}");
+            {
+                Debug.Log(
+                    $"[SproutAndLightManager] Found light hint child 'LightPrompt' on {name}"
+                );
+            }
         }
     }
 
@@ -521,29 +692,46 @@ public class SproutAndLightManager : MonoBehaviour
         if (playerHeadOverride != null)
         {
             _cachedPlayerHead = playerHeadOverride;
-            _cachedPlayerHeadCollider = _cachedPlayerHead.GetComponent<Collider2D>();
+
+            _cachedPlayerHeadCollider =
+                _cachedPlayerHead.GetComponent<Collider2D>();
+
             _cachedPlayerRoot = _cachedPlayerHead.root;
+
             return;
         }
 
         if (_cachedPlayerRoot == null)
         {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            GameObject player =
+                GameObject.FindGameObjectWithTag("Player");
+
             if (player != null)
                 _cachedPlayerRoot = player.transform;
         }
 
-        if (_cachedPlayerRoot != null && _cachedPlayerHead == null)
+        if (_cachedPlayerRoot != null &&
+            _cachedPlayerHead == null)
         {
-            _cachedPlayerHead = FindChildRecursive(_cachedPlayerRoot, playerHeadName);
+            _cachedPlayerHead = FindChildRecursive(
+                _cachedPlayerRoot,
+                playerHeadName
+            );
+
             if (_cachedPlayerHead != null)
-                _cachedPlayerHeadCollider = _cachedPlayerHead.GetComponent<Collider2D>();
+            {
+                _cachedPlayerHeadCollider =
+                    _cachedPlayerHead.GetComponent<Collider2D>();
+            }
         }
     }
 
-    private Transform FindChildRecursive(Transform parent, string childName)
+    private Transform FindChildRecursive(
+        Transform parent,
+        string childName)
     {
-        if (parent == null || string.IsNullOrEmpty(childName))
+        if (parent == null ||
+            string.IsNullOrEmpty(childName))
             return null;
 
         for (int i = 0; i < parent.childCount; i++)
@@ -553,7 +741,11 @@ public class SproutAndLightManager : MonoBehaviour
             if (child.name == childName)
                 return child;
 
-            Transform found = FindChildRecursive(child, childName);
+            Transform found = FindChildRecursive(
+                child,
+                childName
+            );
+
             if (found != null)
                 return found;
         }
